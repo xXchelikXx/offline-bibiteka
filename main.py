@@ -1,5 +1,6 @@
 import os
 import os.path
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -78,15 +79,22 @@ def main():
         soup = BeautifulSoup(response.text, "lxml")
         book_image_url = soup.find("div", class_="big-book-left-block").find("img")["src"]
         full_book_image_url = urljoin(base_url, book_image_url)
-        download_pic(full_book_image_url)
-
-        get_book_stat(site_of_book)
 
         all_download_urls = soup.find_all("div", class_="download-link")
-        text_url = all_download_urls[1].find("a")["href"]
-        full_text_url = urljoin(base_url, text_url)
+        text_url = None
+        for url in all_download_urls:
+            download_url = url.find("a")["href"]
+            extention = Path(download_url).suffix
+            if extention == ".txt":
+                text_url = urljoin(base_url, download_url)
+                break
+        if text_url is None:
+            print("Ссылка на текстовый файл для книги не найден.")
+            continue
 
-        download_text(full_text_url)
+        get_book_stat(site_of_book)
+        download_pic(full_book_image_url)
+        download_text(text_url)
 
 
 if __name__ == "__main__":
